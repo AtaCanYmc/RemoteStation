@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.0](https://github.com/AtaCanYmc/RemoteStation/compare/v1.2.0...v1.3.0) (2026-11-29)
+
+
+### Features
+
+* **docs:** add AGENTS.md and copilot-instructions.md for firmware build and usage instructions ([92eb2e7](https://github.com/AtaCanYmc/RemoteStation/commit/92eb2e74f7cc22b677daaf2927638015ec98a55e))
+
 ## [1.2.0](https://github.com/AtaCanYmc/RemoteStation/compare/v1.1.0...v1.2.0) (2026-11-16)
 
 
