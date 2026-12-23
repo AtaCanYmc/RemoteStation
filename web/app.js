@@ -1,9 +1,8 @@
 /**
- * RemoteStation Web Application
- * Web Serial terminal, firmware flasher companion, and interactive keymap explorer.
+ * RemoteStation site: interactive remote, serial monitor and key map.
  */
 
-// 1. Keymap Database
+// 1. Key map. Mirrors the `buttons` table in src/IRtoHIDmapper.cpp.
 const KEYMAP_DATA = [
   // Movement (4)
   { name: "UP", hex: "0x80BF53AC", hid: "KEY_UP_ARROW", action: "Directional Pad Up", mode: "PS4" },
@@ -58,303 +57,293 @@ const KEYMAP_DATA = [
   { name: "INFO", hex: "0x80BF0BF4", hid: "'S'", action: "Search & Audio / Subtitle", mode: "Netflix" }
 ];
 
-// 2. DOM Elements
-const themeToggleBtn = document.getElementById("theme-toggle");
-const btnConnect = document.getElementById("btn-connect");
-const btnDisconnect = document.getElementById("btn-disconnect");
-const baudRateSelect = document.getElementById("baud-rate-select");
-const btnClearTerm = document.getElementById("btn-clear-term");
-const btnCopyTerm = document.getElementById("btn-copy-term");
-const terminalScreen = document.getElementById("terminal-screen");
-const statusDot = document.getElementById("status-dot");
-const statusText = document.getElementById("status-text");
-const packetCountEl = document.getElementById("packet-count");
-const activeProfileText = document.getElementById("active-profile-text");
-const unsupportedBanner = document.getElementById("serial-unsupported-banner");
+const RADIO_TV = "0x80BFBB44";
+const HOLD = "0xFFFFFFFF";
+const DEFAULT_MODE = "Youtube";
+const MODE_BY_DIGIT = { NUM_1: "Youtube", NUM_2: "Disney+", NUM_3: "Browser", NUM_4: "Netflix" };
+const MODE_LABELS = { PS4: "System", Youtube: "YouTube", "Disney+": "Disney+", Browser: "Browser", Netflix: "Netflix" };
 
-const keymapTbody = document.getElementById("keymap-tbody");
-const keySearchInput = document.getElementById("key-search");
-const profileTabBtns = document.querySelectorAll(".profile-tabs .tab-btn");
+// 2. Firmware state machine. Mirrors PlaystationControl::controlSignal.
+class Decoder {
+  mode = DEFAULT_MODE;
+  last = null;
 
-// 3. Web Serial State
+  get armed() {
+    return this.last === RADIO_TV;
+  }
+
+  /** Returns { type: "key" | "armed" | "mode" | "ignored", entry? } for one code. */
+  receive(code) {
+    if (code === HOLD) {
+      code = this.last;
+    } else if (this.armed) {
+      const digit = KEYMAP_DATA.find(k => k.hex === code);
+      this.mode = MODE_BY_DIGIT[digit?.name] ?? DEFAULT_MODE;
+      this.last = null;
+      return { type: "mode" };
+    }
+
+    if (code === RADIO_TV) {
+      this.last = RADIO_TV;
+      return { type: "armed" };
+    }
+
+    const entry = KEYMAP_DATA.find(k => k.hex === code && (k.mode === "PS4" || k.mode === this.mode));
+    if (!entry) return { type: "ignored" };
+    this.last = code;
+    return { type: "key", entry };
+  }
+}
+
+const byId = id => document.getElementById(id);
+
+// 3. Interactive remote
+const remoteDecoder = new Decoder();
+const waveform = byId("waveform");
+const led = byId("remote-led");
+const modeKey = document.querySelector('[data-key="RADIO_TV"]');
+
+/** SVG path of a NEC frame: 9 ms mark, 4.5 ms space, 32 pulse-distance bits, stop mark. */
+function necPath(hex) {
+  const HIGH = 6;
+  const LOW = 70;
+  const UNIT = 0.5625; // ms
+  const PX_PER_MS = 9.8;
+  const bits = parseInt(hex, 16).toString(2).padStart(32, "0");
+  let x = 4;
+  let d = `M0 ${LOW}H${x}`;
+  const pulse = (mark, space) => {
+    d += `V${HIGH}H${(x += mark * PX_PER_MS).toFixed(1)}V${LOW}H${(x += space * PX_PER_MS).toFixed(1)}`;
+  };
+  pulse(9, 4.5);
+  for (const bit of bits) pulse(UNIT, bit === "1" ? UNIT * 3 : UNIT);
+  pulse(UNIT, 0);
+  return `${d}H680`;
+}
+
+function restartAnimation(el, className) {
+  el.classList.remove(className);
+  el.getBoundingClientRect(); // force reflow so the animation runs again
+  el.classList.add(className);
+}
+
+function pressRemote(name, animate = true) {
+  const code = name === "RADIO_TV" ? RADIO_TV : KEYMAP_DATA.find(k => k.name === name).hex;
+  const result = remoteDecoder.receive(code);
+  const label = MODE_LABELS[remoteDecoder.mode];
+
+  byId("waveform-path").setAttribute("d", necPath(code));
+  if (animate) {
+    restartAnimation(waveform, "is-sending");
+    restartAnimation(led, "is-on");
+  }
+
+  const [key, action] = {
+    key: () => [result.entry.hid, result.entry.action],
+    armed: () => ["None", "Waiting for a profile: press 1 to 4"],
+    mode: () => ["None", `Switched to the ${label} profile`],
+    ignored: () => ["None", `Not used in the ${label} profile`]
+  }[result.type]();
+
+  byId("out-code").textContent = code;
+  byId("out-key").textContent = key;
+  byId("out-action").textContent = action;
+  byId("out-mode").textContent = label;
+  modeKey.classList.toggle("is-armed", remoteDecoder.armed);
+}
+
+document.querySelectorAll(".remote [data-key]").forEach(btn => {
+  btn.addEventListener("click", () => pressRemote(btn.dataset.key));
+});
+pressRemote("PLAY", false);
+
+// 4. Serial monitor
+const BAUD_RATE = 9600; // fixed in src/main.cpp
+const MAX_LOG_LINES = 500;
+const btnConnect = byId("btn-connect");
+const terminalScreen = byId("terminal-screen");
+const statusText = byId("status-text");
+
 let port = null;
 let reader = null;
-let readableStreamClosed = null;
-let packetCounter = 0;
-let activeMode = "Youtube";
+let serialDecoder = new Decoder();
+let packetCount = 0;
 
-// Check Web Serial support
-if (!("serial" in navigator)) {
-  if (unsupportedBanner) {
-    unsupportedBanner.style.display = "block";
-  }
-  if (btnConnect) {
-    btnConnect.disabled = true;
-    btnConnect.title = "Web Serial API not supported in this browser";
-  }
+function log(text, type = "note") {
+  const line = document.createElement("div");
+  line.className = `log-${type}`;
+  line.textContent = text;
+  terminalScreen.appendChild(line);
+  while (terminalScreen.childElementCount > MAX_LOG_LINES) terminalScreen.firstChild.remove();
+  terminalScreen.scrollTop = terminalScreen.scrollHeight;
 }
 
-// 4. Web Serial Connection Functions
-async function connectSerial() {
-  try {
-    port = await navigator.serial.requestPort();
-    const baudRate = parseInt(baudRateSelect.value, 10);
-    
-    await port.open({ baudRate });
-
-    statusDot.className = "status-dot status-online";
-    statusText.textContent = `Connected (${baudRate} Baud)`;
-    btnConnect.disabled = true;
-    btnDisconnect.disabled = false;
-    baudRateSelect.disabled = true;
-
-    appendTerminal("Connected to USB Serial port successfully.", "system");
-
-    // Stream reader setup
-    const textDecoder = new TextDecoderStream();
-    readableStreamClosed = port.readable.pipeTo(textDecoder.writable);
-    reader = textDecoder.readable.getReader();
-
-    readLoop();
-  } catch (err) {
-    if (err.name !== "NotFoundError") {
-      appendTerminal(`Connection error: ${err.message}`, "error");
-    }
-  }
+function updateMonitor() {
+  byId("packet-count").textContent = packetCount;
+  byId("active-profile-text").textContent = MODE_LABELS[serialDecoder.mode];
 }
 
-async function disconnectSerial() {
-  if (!port) return;
-
-  try {
-    if (reader) {
-      await reader.cancel();
-      await readableStreamClosed.catch(() => {});
-      reader = null;
-      readableStreamClosed = null;
-    }
-    await port.close();
-    port = null;
-
-    statusDot.className = "status-dot status-offline";
-    statusText.textContent = "Disconnected";
-    btnConnect.disabled = false;
-    btnDisconnect.disabled = true;
-    baudRateSelect.disabled = false;
-
-    appendTerminal("Serial port disconnected.", "system");
-  } catch (err) {
-    appendTerminal(`Disconnect error: ${err.message}`, "error");
+function processLine(line) {
+  if (!line) return;
+  if (!/^[0-9A-F]{1,8}$/i.test(line)) {
+    log(line);
+    return;
   }
+
+  packetCount++;
+  const code = "0x" + line.toUpperCase().padStart(8, "0");
+  const { type, entry } = serialDecoder.receive(code);
+  const label = MODE_LABELS[serialDecoder.mode];
+  const prefix = code === HOLD ? `${code}  (held)` : code;
+
+  if (type === "key") log(`${prefix}  ${entry.name}: sent ${entry.hid}, ${entry.action}`, "key");
+  else if (type === "armed") log(`${prefix}  RADIO_TV: waiting for a profile number`, "key");
+  else if (type === "mode") log(`${prefix}  Switched to the ${label} profile`, "key");
+  else log(`${prefix}  No key assigned in the ${label} profile`);
+  updateMonitor();
 }
 
-async function readLoop() {
+/** Reads until the user disconnects or the board is unplugged, then cleans up. */
+async function readUntilClosed() {
+  const decoder = new TextDecoder();
   let buffer = "";
-
   try {
     while (true) {
       const { value, done } = await reader.read();
       if (done) break;
-      if (value) {
-        buffer += value;
-        const lines = buffer.split(/\r?\n/);
-        buffer = lines.pop(); // Keep incomplete tail in buffer
-
-        for (const line of lines) {
-          processIncomingLine(line.trim());
-        }
-      }
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split(/\r?\n/);
+      buffer = lines.pop();
+      lines.forEach(line => processLine(line.trim()));
     }
+    log("Disconnected.");
   } catch (err) {
-    if (port) {
-      appendTerminal(`Read error: ${err.message}`, "error");
-    }
+    log(`Connection lost: ${err.message} Plug the board in and connect again.`, "error");
+  } finally {
+    reader.releaseLock();
+    await port.close().catch(() => {});
+    reader = null;
+    port = null;
+    btnConnect.textContent = "Connect board";
+    statusText.textContent = "Not connected";
   }
 }
 
-function processIncomingLine(rawLine) {
-  if (!rawLine) return;
-
-  packetCounter++;
-  packetCountEl.textContent = packetCounter;
-
-  // Check if line is a clean 32-bit hex code (e.g. 80BF708F)
-  const hexMatch = rawLine.match(/^(?:0x)?([0-9A-Fa-f]{6,8})$/);
-
-  if (hexMatch) {
-    const normalizedHex = "0x" + hexMatch[1].toUpperCase();
-
-    // Check repeat code
-    if (normalizedHex === "0xFFFFFFFF") {
-      appendTerminal(`[REPEAT] NEC hold frame received (0xFFFFFFFF)`, "rx");
-      return;
+async function connect() {
+  btnConnect.disabled = true;
+  try {
+    const selected = await navigator.serial.requestPort();
+    await selected.open({ baudRate: BAUD_RATE });
+    port = selected;
+    reader = port.readable.getReader();
+    serialDecoder = new Decoder();
+    packetCount = 0;
+    updateMonitor();
+    btnConnect.textContent = "Disconnect board";
+    statusText.textContent = "Connected";
+    log("Connected. Point the remote at the receiver and press a button.");
+    readUntilClosed();
+  } catch (err) {
+    // NotFoundError means the user closed the port picker
+    if (err.name !== "NotFoundError") {
+      log(`Could not open the port: ${err.message} Close other serial monitors and try again.`, "error");
     }
-
-    // Lookup matching key
-    const found = KEYMAP_DATA.find(k => k.hex.toLowerCase() === normalizedHex.toLowerCase());
-
-    if (found) {
-      appendTerminal(`[RX] ${normalizedHex} -> ${found.name} | HID: ${found.hid} | Action: ${found.action} (${found.mode})`, "action");
-
-      // Mode switch tracking
-      if (found.name === "NUM_1" && activeMode !== "Youtube") {
-        activeMode = "Youtube";
-        activeProfileText.textContent = "YouTube";
-      } else if (found.name === "NUM_2" && activeMode !== "Disney+") {
-        activeMode = "Disney+";
-        activeProfileText.textContent = "Disney+";
-      } else if (found.name === "NUM_3" && activeMode !== "Browser") {
-        activeMode = "Browser";
-        activeProfileText.textContent = "Browser";
-      } else if (found.name === "NUM_4" && activeMode !== "Netflix") {
-        activeMode = "Netflix";
-        activeProfileText.textContent = "Netflix";
-      }
-    } else {
-      appendTerminal(`[RX] ${normalizedHex} (Unmapped or custom NEC code)`, "rx");
-    }
-  } else {
-    appendTerminal(`[SERIAL] ${rawLine}`, "system");
+  } finally {
+    btnConnect.disabled = false;
   }
 }
 
-function appendTerminal(text, type = "system") {
-  const lineEl = document.createElement("div");
-  lineEl.className = `terminal-line terminal-${type}`;
-  lineEl.textContent = text;
-  terminalScreen.appendChild(lineEl);
-  terminalScreen.scrollTop = terminalScreen.scrollHeight;
+btnConnect.addEventListener("click", () => (reader ? reader.cancel() : connect()));
+byId("btn-clear-term").addEventListener("click", () => terminalScreen.replaceChildren());
+
+if ("serial" in navigator) {
+  log("Connect a flashed board to start.");
+} else {
+  byId("serial-unsupported").hidden = false;
+  btnConnect.disabled = true;
 }
 
-// 5. Terminal Event Listeners
-if (btnConnect) btnConnect.addEventListener("click", connectSerial);
-if (btnDisconnect) btnDisconnect.addEventListener("click", disconnectSerial);
-
-if (btnClearTerm) {
-  btnClearTerm.addEventListener("click", () => {
-    terminalScreen.innerHTML = "";
-    appendTerminal("Terminal cleared.", "system");
-  });
+// 5. Copy buttons
+async function copyText(btn, text) {
+  const label = btn.dataset.label ??= btn.textContent;
+  try {
+    await navigator.clipboard.writeText(text);
+    btn.textContent = "Copied";
+  } catch {
+    btn.textContent = "Copy failed";
+  }
+  setTimeout(() => { btn.textContent = label; }, 1500);
 }
 
-if (btnCopyTerm) {
-  btnCopyTerm.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(terminalScreen.innerText);
-      const originalText = btnCopyTerm.textContent;
-      btnCopyTerm.textContent = "Copied!";
-      setTimeout(() => { btnCopyTerm.textContent = originalText; }, 1500);
-    } catch (e) {
-      appendTerminal("Failed to copy log to clipboard.", "error");
-    }
-  });
-}
+byId("btn-copy-term").addEventListener("click", e => copyText(e.currentTarget, terminalScreen.innerText));
+document.querySelectorAll(".command").forEach(block => {
+  const btn = block.querySelector(".copy");
+  btn.addEventListener("click", () => copyText(btn, block.querySelector("code").textContent));
+});
 
-// 6. Interactive Keymap Rendering & Filtering
+// 6. Key map table
+const filters = byId("keymap-filters");
+const search = byId("key-search");
 let activeFilter = "all";
 
 function renderKeymap() {
-  const searchTerm = keySearchInput ? keySearchInput.value.toLowerCase().trim() : "";
-  keymapTbody.innerHTML = "";
-
-  const filtered = KEYMAP_DATA.filter(item => {
-    const matchesFilter = (activeFilter === "all") || (item.mode === activeFilter);
-    const matchesSearch = !searchTerm || 
-      item.name.toLowerCase().includes(searchTerm) ||
-      item.hex.toLowerCase().includes(searchTerm) ||
-      item.hid.toLowerCase().includes(searchTerm) ||
-      item.action.toLowerCase().includes(searchTerm);
-
-    return matchesFilter && matchesSearch;
-  });
-
-  if (filtered.length === 0) {
-    const emptyRow = document.createElement("tr");
-    emptyRow.innerHTML = `<td colspan="5" style="text-align: center; color: var(--text-muted); padding: 2rem;">No matching remote keys found.</td>`;
-    keymapTbody.appendChild(emptyRow);
-    return;
-  }
-
-  for (const item of filtered) {
-    const tr = document.createElement("tr");
-    tr.innerHTML = `
-      <td><strong>${item.name}</strong></td>
-      <td><code>${item.hex}</code></td>
-      <td><code>${item.hid}</code></td>
-      <td>${item.action}</td>
-      <td><span class="spec-label" style="margin: 0;">${item.mode}</span></td>
-    `;
-    keymapTbody.appendChild(tr);
-  }
-}
-
-if (keySearchInput) {
-  keySearchInput.addEventListener("input", renderKeymap);
-}
-
-profileTabBtns.forEach(btn => {
-  btn.addEventListener("click", () => {
-    profileTabBtns.forEach(b => {
-      b.classList.remove("active");
-      b.setAttribute("aria-selected", "false");
+  const term = search.value.toLowerCase().trim();
+  const rows = KEYMAP_DATA
+    .filter(k => activeFilter === "all" || k.mode === activeFilter)
+    .filter(k => [k.name, k.hex, k.hid, k.action].some(v => v.toLowerCase().includes(term)))
+    .map(k => {
+      const tr = document.createElement("tr");
+      for (const [text, isCode] of [[k.name], [k.hex, true], [k.hid, true], [k.action], [MODE_LABELS[k.mode]]]) {
+        const cell = tr.insertCell();
+        const target = isCode ? cell.appendChild(document.createElement("code")) : cell;
+        target.textContent = text;
+      }
+      return tr;
     });
-    btn.classList.add("active");
-    btn.setAttribute("aria-selected", "true");
-    activeFilter = btn.dataset.filter;
+
+  if (rows.length === 0) {
+    const tr = document.createElement("tr");
+    const cell = tr.insertCell();
+    cell.colSpan = 5;
+    cell.textContent = "No keys match. Clear the search or choose All.";
+    rows.push(tr);
+  }
+  byId("keymap-tbody").replaceChildren(...rows);
+}
+
+for (const [mode, label] of [["all", "All"], ...Object.entries(MODE_LABELS)]) {
+  const count = mode === "all" ? KEYMAP_DATA.length : KEYMAP_DATA.filter(k => k.mode === mode).length;
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.textContent = `${label} (${count})`;
+  btn.setAttribute("aria-pressed", String(mode === activeFilter));
+  btn.addEventListener("click", () => {
+    activeFilter = mode;
+    for (const other of filters.children) other.setAttribute("aria-pressed", String(other === btn));
     renderKeymap();
   });
-});
-
-// Initial render
-renderKeymap();
-
-// 7. Code Snippet Copy Buttons
-document.querySelectorAll(".btn-copy-code").forEach(btn => {
-  btn.addEventListener("click", async () => {
-    const code = btn.dataset.code;
-    if (!code) return;
-
-    try {
-      await navigator.clipboard.writeText(code);
-      const originalText = btn.textContent;
-      btn.textContent = "Copied!";
-      setTimeout(() => { btn.textContent = originalText; }, 1500);
-    } catch (e) {
-      btn.textContent = "Error";
-    }
-  });
-});
-
-// 8. Color Scheme Toggle (Modern Web Guidance Compliant)
-if (themeToggleBtn) {
-  themeToggleBtn.addEventListener("click", () => {
-    const meta = document.querySelector('meta[name="color-scheme"]');
-    const isDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    const currentMeta = meta.content;
-
-    let effective = "light";
-    if (currentMeta === "dark" || (currentMeta === "light dark" && isDark)) {
-      effective = "dark";
-    }
-
-    const next = effective === "dark" ? "light" : "dark";
-
-    if ((next === "dark" && isDark) || (next === "light" && !isDark)) {
-      meta.content = "light dark";
-      localStorage.removeItem("color-scheme");
-    } else {
-      meta.content = next;
-      localStorage.setItem("color-scheme", next);
-    }
-  });
+  filters.appendChild(btn);
 }
 
-// Cross-tab synchronization
-window.addEventListener("storage", (e) => {
-  if (e.key === "color-scheme") {
-    const meta = document.querySelector('meta[name="color-scheme"]');
-    if (meta) {
-      meta.content = e.newValue || "light dark";
-    }
+search.addEventListener("input", renderKeymap);
+renderKeymap();
+
+// 7. Theme
+const root = document.documentElement;
+
+byId("theme-toggle").addEventListener("click", () => {
+  const systemDark = matchMedia("(prefers-color-scheme: dark)").matches;
+  const isDark = root.dataset.theme ? root.dataset.theme === "dark" : systemDark;
+  root.dataset.theme = isDark ? "light" : "dark";
+  try {
+    localStorage.setItem("color-scheme", root.dataset.theme);
+  } catch {
+    // Storage blocked: the choice lasts for this visit only
   }
+});
+
+window.addEventListener("storage", e => {
+  if (e.key !== "color-scheme") return;
+  if (e.newValue) root.dataset.theme = e.newValue;
+  else delete root.dataset.theme;
 });

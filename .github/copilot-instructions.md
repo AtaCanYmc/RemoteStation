@@ -25,7 +25,7 @@ The runtime pipeline is:
 - `include/IRtoHIDmapper.h` defines `AppMode`, `IR2HID`, and the static mapping declaration. `src/IRtoHIDmapper.cpp` contains the mapping table and the active-mode lookup.
 - `MODE_PS4` mappings apply in every mode. Other mappings apply only while `currentMode` matches. The firmware default is `MODE_YOUTUBE`; invalid mode-selection digits also fall back to YouTube.
 - `include/RemoteHex.h` defines descriptive raw NEC constants. Values belong to the configured remote; never substitute a protocol example's values.
-- `web/` is a plain static flasher, serial monitor, and keymap viewer. `web/app.js` maintains separate keymap and serial-mode state, while `web/firmware.hex` is the downloadable copy of the Leonardo firmware.
+- `web/` is a plain static site with an interactive remote, serial monitor, and keymap viewer; it does not flash boards. `Decoder` in `web/app.js` mirrors `PlaystationControl::controlSignal`, while `web/firmware.hex` is the downloadable copy of the Leonardo firmware.
 
 ## Mapping and firmware conventions
 

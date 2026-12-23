@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Firmware for an Arduino Leonardo (ATmega32U4): decodes 38 kHz NEC infrared via `IRremote` v4 and emits USB HID keyboard keys through `Keyboard`. `web/` is a dependency-free static flasher/monitor site.
+Firmware for an Arduino Leonardo (ATmega32U4): decodes 38 kHz NEC infrared via `IRremote` v4 and emits USB HID keyboard keys through `Keyboard`. `web/` is a dependency-free static site with an interactive remote, serial monitor and firmware download.
 
 ## Build and verify
 
@@ -18,7 +18,7 @@ Firmware for an Arduino Leonardo (ATmega32U4): decodes 38 kHz NEC infrared via `
 - `src/IRtoHIDmapper.cpp`: static `buttons` table; `src/PlaystationControl.cpp`: mode state machine and HID dispatch.
 - Adding/removing a mapping requires updating the table size in **both** `src/IRtoHIDmapper.cpp` (`buttons[38]`) and `include/IRtoHIDmapper.h` (`static const IR2HID buttons[38]`). A mismatch silently drops or misreads entries.
 - `MODE_PS4` rows match in every mode; all other rows match only the active `currentMode` (see `searchIR`).
-- The default `currentMode` is `MODE_YOUTUBE`, and an unrecognized digit after `RADIO_TV` falls back to `MODE_YOUTUBE`. The README's "Default `PS4`" row is misleading — trust the code.
+- The default `currentMode` is `MODE_YOUTUBE`, and an unrecognized digit after `RADIO_TV` falls back to `MODE_YOUTUBE`.
 - `0xFFFFFFFF` (`HOLD`) is the NEC repeat frame; it re-dispatches `lastIR`. `sendHID` clamps hold time to 2000 ms and must always call `Keyboard.releaseAll()`.
 - Keep the mapping table static (`const`): the target has 2.5 KB SRAM / 28 KB flash.
 - `IRremote` is v4 (`IRrecv`, `decode_results`, `enableIRIn`); do not paste v2/v3 examples. `platformio.ini` sets `DECODE_NEC` and `NO_LED_FEEDBACK_CODE` — keep `DECODE_NEC`.
@@ -40,6 +40,7 @@ Also update `docs/mapping.md` profile tables and `web/index.html` when adding a 
 - `web/` is plain HTML/CSS/JS with no build step. `make web` serves it at http://localhost:8080.
 - `web/firmware.hex` is a committed copy of `.pio/build/leonardo/firmware.hex` (the only `.hex` not gitignored). After a firmware change meant for the web download, rebuild and copy it:
   `cp .pio/build/leonardo/firmware.hex web/firmware.hex`
+- `Decoder` in `web/app.js` mirrors `PlaystationControl::controlSignal` and drives both the on-page remote and the serial monitor. Change them together. The site does not flash boards.
 - Web Serial requires Chrome, Edge, or Opera. `web/llm.txt` and `web/llms.txt` are duplicates.
 
 ## Conventions
