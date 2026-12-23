@@ -1,5 +1,29 @@
 # Changelog
 
+## [1.3.0](https://github.com/AtaCanYmc/RemoteStation/compare/v1.2.0...v1.3.0) (2026-12-23)
+
+
+### Features
+
+* **docs:** add AGENTS.md and copilot-instructions.md for firmware build and usage instructions ([92eb2e7](https://github.com/AtaCanYmc/RemoteStation/commit/92eb2e74f7cc22b677daaf2927638015ec98a55e))
+* **web:** add icon set and web manifest ([7136931](https://github.com/AtaCanYmc/RemoteStation/commit/71369310e30f3f352037f138042716468c59618c))
+* **web:** add icon set and web manifest ([b0689f0](https://github.com/AtaCanYmc/RemoteStation/commit/b0689f0a98c3fc16b2c41506e936df0f69d4712b))
+* **web:** improve search and link preview metadata ([a443f06](https://github.com/AtaCanYmc/RemoteStation/commit/a443f06210e6176e298ad446611ed6983a4175e5))
+* **web:** improve search and link preview metadata ([0d9633b](https://github.com/AtaCanYmc/RemoteStation/commit/0d9633bf7cb7f575e525e62a8cc0cb4c02c6d4d9))
+* **web:** redesign site and rewrite docs ([18b574f](https://github.com/AtaCanYmc/RemoteStation/commit/18b574ff75f8e4cadf12d73dd14d1f8cf7337db7))
+* **web:** redesign site around an interactive remote ([9742c6a](https://github.com/AtaCanYmc/RemoteStation/commit/9742c6aaa4d8c771c0ca5792c61d8afe8bdff6da))
+
+
+### Bug Fixes
+
+* **firmware:** stop unmapped buttons repeating the last key ([17b235a](https://github.com/AtaCanYmc/RemoteStation/commit/17b235a3f46d446b92fbe08039609e11313f7ed9))
+* **firmware:** stop unmapped buttons repeating the last key ([c90d4b8](https://github.com/AtaCanYmc/RemoteStation/commit/c90d4b8f530f4f9ea72a1eaccb46e9a2407eac36))
+
+
+### Documentation
+
+* rewrite README and guides ([3bae9ad](https://github.com/AtaCanYmc/RemoteStation/commit/3bae9ad21e7eae1d0124f46070b2e8ff00730319))
+
 ## [1.2.0](https://github.com/AtaCanYmc/RemoteStation/compare/v1.1.0...v1.2.0) (2026-11-16)
 
 
