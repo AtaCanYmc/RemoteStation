@@ -58,6 +58,8 @@ Open `src/IRtoHIDmapper.cpp` and add an `IR2HID` entry to the `buttons` array:
 {BUTTON_NAME, KEY_TARGET, 50, MODE_TARGET, true}
 ```
 
+If you add or remove a row, change the table size in both `src/IRtoHIDmapper.cpp` and `include/IRtoHIDmapper.h`. Then update the key tables in `README.md` and `docs/mapping.md`, and `KEYMAP_DATA` in `web/app.js`.
+
 If introducing a new application mode, add the mode enum to `AppMode` in `include/IRtoHIDmapper.h` and handle switching logic in `src/IRtoHIDmapper.cpp`.
 
 ---

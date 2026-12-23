@@ -1,8 +1,8 @@
-# Protocol and Key Mapping Specification
+# Protocol and key mapping
 
-[← Back to Documentation Index](README.md) | [← Root README](../README.md)
+[Documentation index](README.md) | [Project README](../README.md)
 
-This document describes the infrared transmission protocol, state machine mode switching, and key translation tables implemented in RemoteStation.
+How RemoteStation decodes a button press, chooses a key, and how to add your own.
 
 ---
 
@@ -43,7 +43,7 @@ stateDiagram-v2
 
 | Profile Identifier | Target Scope | Active Keys |
 | :--- | :--- | :--- |
-| `MODE_PS4` | System Wide | D-Pad (`UP`, `DOWN`, `LEFT`, `RIGHT`), `OK`, `EXIT`, `MENU`, `FAV`, `OPT`, Numpad (`0`-`9`) |
+| `MODE_PS4` | System Wide | D-Pad (`UP`, `DOWN`, `LEFT`, `RIGHT`), `OK`, `EXIT`, `LANG`, `MENU`, `ON_OFF`, `FAV`, `OPT`, Numpad (`0`-`9`) |
 | `MODE_YOUTUBE` | YouTube App | `PLAY` (Space), `REWIND` ('J'), `FAST_FORWARD` ('L'), `MUTE` ('M'), `PREV` (F4), `NEXT` (F5), `INFO` ('S') |
 | `MODE_DISNEY` | Disney+ App | `MUTE` ('M'), `REWIND` ('O'), `FAST_FORWARD` ('P') |
 | `MODE_BROWSER` | PS4 Browser | `INFO` (F1 Search), `SUBT` (F2 Fullscreen) |
@@ -70,16 +70,47 @@ Universal mappings are evaluated across all modes.
 | `OPT` | `0x80BF6996` | `KEY_F3` | Options Button |
 | `NUM_0` - `NUM_9` | `0x80BFE11E` - `0x80BF23DC` | `'0'` - `'9'` | Alphanumeric input |
 
+## Profile Mappings
+
+These apply only while their profile is active.
+
+| Mode | Remote Key | Raw Hex Code | HID Keystroke | Function |
+| :--- | :--- | :--- | :--- | :--- |
+| `Youtube` | `PLAY` | `0x80BF708F` | `0x20` (Space) | Play / Pause |
+| `Youtube` | `REWIND` | `0x80BFD02F` | `'J'` | Seek backward 10 seconds |
+| `Youtube` | `FAST_FORWARD` | `0x80BF30CF` | `'L'` | Seek forward 10 seconds |
+| `Youtube` | `MUTE` | `0x80BF39C6` | `'M'` | Toggle audio mute |
+| `Youtube` | `PREV` | `0x80BFA05F` | `KEY_F4` | Previous track / video |
+| `Youtube` | `NEXT` | `0x80BFE01F` | `KEY_F5` | Next track / video |
+| `Youtube` | `INFO` | `0x80BF0BF4` | `'S'` | Focus search bar |
+| `Disney+` | `MUTE` | `0x80BF39C6` | `'M'` | Toggle audio mute |
+| `Disney+` | `REWIND` | `0x80BFD02F` | `'O'` | Seek backward |
+| `Disney+` | `FAST_FORWARD` | `0x80BF30CF` | `'P'` | Seek forward |
+| `Browser` | `INFO` | `0x80BF0BF4` | `KEY_F1` | Address bar focus |
+| `Browser` | `SUBT` | `0x80BF31CE` | `KEY_F2` | Toggle full screen |
+| `Netflix` | `PLAY` | `0x80BF708F` | `0x20` (Space) | Play / Pause |
+| `Netflix` | `MUTE` | `0x80BF39C6` | `'M'` | Toggle audio mute |
+| `Netflix` | `REWIND` | `0x80BFD02F` | `KEY_LEFT_ARROW` | Seek backward 10 seconds |
+| `Netflix` | `FAST_FORWARD` | `0x80BF30CF` | `KEY_RIGHT_ARROW` | Seek forward 10 seconds |
+| `Netflix` | `INFO` | `0x80BF0BF4` | `'S'` | Audio & subtitles / search |
+
+Letter keys are defined as capitals, so the board sends them with Shift held.
+
 ---
 
 ## Adding Custom Mappings
 
 To adapt RemoteStation for a different remote control:
 
-1. Open a serial monitor at 9600 baud (`make monitor` or `pio device monitor -b 9600`).
+1. Open a serial monitor at 9600 baud (`make monitor`), or use the [browser monitor](https://atacanymc.github.io/RemoteStation/#monitor).
 2. Press the target remote button and read the printed 32-bit hex code.
 3. Define the code in `include/RemoteHex.h`.
 4. Register the binding in `src/IRtoHIDmapper.cpp` within the `buttons` array:
    ```cpp
    {MY_BUTTON_HEX, KEY_TARGET, 50, MODE_PS4, true}
    ```
+   The fields are the infrared code, the key, the hold time in milliseconds (2000 at most), the profile, and a flag that is always `true`. `MODE_PS4` makes the key work in every profile.
+5. If you added a row, raise the table size from `38` in both `src/IRtoHIDmapper.cpp` and `include/IRtoHIDmapper.h`.
+6. Run `pio run --target upload` and test the button.
+
+To contribute the mapping, also update the tables in this file and `README.md`, and `KEYMAP_DATA` in `web/app.js`.
