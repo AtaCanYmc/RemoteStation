@@ -10,7 +10,7 @@ PlatformIO Maintainers
 z3t0 / IRremote Library Contributors
 
 /* SITE */
-Last update: 2026-11-16
+Last update: 2026-12-24
 Standards: HTML5, Modern CSS (light-dark), Web Serial API
 Components: Vanilla JavaScript (Zero External Frameworks)
 Doctype: HTML5

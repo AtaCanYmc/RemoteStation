@@ -1,8 +1,15 @@
-# Troubleshooting Guide
+# Troubleshooting
 
-[← Back to Documentation Index](README.md) | [← Root README](../README.md)
+[Documentation index](README.md) | [Project README](../README.md)
 
-Common diagnostic procedures for resolving hardware, communication, and protocol issues.
+Find the symptom, then work through the checks in order.
+
+| Symptom | Go to |
+| :--- | :--- |
+| No codes appear, or the board isn't found | [Section 1](#1-no-serial-output-or-board-not-detected) |
+| Codes appear, but the PS4 doesn't react | [Section 2](#2-console-does-not-react-to-keystrokes) |
+| Codes appear when nobody presses a button | [Section 3](#3-spurious-hex-codes-or-optical-noise) |
+| A key repeats or seems stuck | [Section 4](#4-keystrokes-stuck-or-delayed) |
 
 ---
 

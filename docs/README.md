@@ -1,15 +1,12 @@
-# RemoteStation Documentation
+# RemoteStation documentation
 
-[← Back to Root Repository](../README.md)
+[Project README](../README.md) | [Website](https://atacanymc.github.io/RemoteStation/)
 
-Detailed technical documentation, hardware wiring specifications, key mapping references, and troubleshooting procedures for RemoteStation.
+New here? Follow the guides in this order.
 
----
-
-## Documentation Index
-
-| Document | Description |
+| Guide | Use it to |
 | :--- | :--- |
-| **[Hardware & Wiring](hardware.md)** | Pinout specifications, electrical requirements, IR receiver timing, and USB HID architecture. |
-| **[Protocol & Key Mapping](mapping.md)** | NEC 32-bit infrared protocol details, application profiles, and HID keyboard code translations. |
-| **[Troubleshooting](troubleshooting.md)** | Step-by-step diagnostics for unrecognised IR signals, serial monitoring, and console connectivity. |
+| [Hardware](hardware.md) | Choose parts and wire the receiver |
+| [Flashing](flashing.md) | Build from source or flash a prebuilt file |
+| [Key mapping](mapping.md) | Understand profiles and add your own remote |
+| [Troubleshooting](troubleshooting.md) | Fix missing codes, stuck keys and detection problems |

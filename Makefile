@@ -29,7 +29,7 @@ compiledb: ## Generate compile_commands.json for IDEs and LSP
 check: ## Run PlatformIO static code analysis
 	pio check
 
-web: ## Serve the web flasher and documentation website locally
+web: ## Serve the website locally
 	@echo "Serving web app at http://localhost:8080 ..."
 	@python3 -m http.server --directory web 8080
 

@@ -27,12 +27,13 @@ RemoteStation provides stateful profile switching to map differing hotkeys acros
 - `MODE_BROWSER`: PlayStation 4 web browser controls (F1 for URL search focus, F2 for Fullscreen).
 - `MODE_NETFLIX`: Netflix shortcuts (Space for Play/Pause, 'M' for Mute, Left/Right arrow for 10s seek, 'S' for audio/subtitles).
 
-Trigger sequence: Press `RADIO_TV` (`0x80BFBB44`), then press a numeric digit (`NUM_1` for YouTube, `NUM_2` for Disney+, `NUM_3` for Browser, `NUM_4` for Netflix).
+Trigger sequence: Press `RADIO_TV` (`0x80BFBB44`), then press a numeric digit (`NUM_1` for YouTube, `NUM_2` for Disney+, `NUM_3` for Browser, `NUM_4` for Netflix). The default profile at power-on is YouTube.
 
 ## Documentation and Codebase
 
 - [Root README](https://github.com/AtaCanYmc/RemoteStation/blob/main/README.md): Project overview, Quick Start, and build instructions.
 - [Hardware Specification](https://github.com/AtaCanYmc/RemoteStation/blob/main/docs/hardware.md): Electrical schematics and receiver decoupling guidelines.
-- [Protocol & Key Mapping](https://github.com/AtaCanYmc/RemoteStation/blob/main/docs/mapping.md): Full 33-button hex and HID key translation table.
+- [Flashing Guide](https://github.com/AtaCanYmc/RemoteStation/blob/main/docs/flashing.md): Build from source or flash a prebuilt file with avrdude.
+- [Protocol & Key Mapping](https://github.com/AtaCanYmc/RemoteStation/blob/main/docs/mapping.md): Full 38-entry hex and HID key translation table.
 - [Troubleshooting Guide](https://github.com/AtaCanYmc/RemoteStation/blob/main/docs/troubleshooting.md): Diagnosis for optical noise, USB detection, and baud settings.
-- [Web Companion](https://atacanymc.github.io/RemoteStation/): Live in-browser Web Serial terminal and firmware flashing companion.
+- [Web Companion](https://atacanymc.github.io/RemoteStation/): Interactive remote, in-browser serial monitor, key map, and firmware download.

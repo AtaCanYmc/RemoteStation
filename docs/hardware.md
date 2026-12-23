@@ -1,8 +1,16 @@
-# Hardware and Wiring Specification
+# Hardware and wiring
 
-[← Back to Documentation Index](README.md) | [← Root README](../README.md)
+[Documentation index](README.md) | [Project README](../README.md)
 
-This document details the physical hardware, pinout assignments, electrical parameters, and receiver timing requirements for RemoteStation.
+What to buy, how to connect it, and the electrical limits to respect.
+
+## Parts
+
+- Arduino Leonardo, or another 5 V, 16 MHz ATmega32U4 board
+- 38 kHz infrared receiver, such as a VS1838B or TSOP38238
+- Three jumper wires
+- Micro-USB cable that carries data, not a charge-only cable
+- Remote that sends NEC codes
 
 ---
 
@@ -37,6 +45,8 @@ The firmware interfaces with standard **38 kHz infrared receiver modules** (e.g.
 ---
 
 ## Pinout and Wiring Table
+
+Disconnect USB before wiring. Receiver pin order varies between parts and breakout boards, so follow the labels or datasheet for yours.
 
 | Leonardo Pin | Port / Function | Connected Terminal | Description |
 | :--- | :--- | :--- | :--- |

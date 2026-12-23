@@ -1,111 +1,83 @@
 <div align="center">
-  <img src="assets/logo.png" alt="RemoteStation Logo" width="160" height="160" />
+  <img src="assets/logo.png" alt="RemoteStation logo" width="140" height="140" />
   <h1>RemoteStation</h1>
-  <p>Firmware for Arduino Leonardo (ATmega32U4) that decodes 38 kHz infrared remote signals and translates them into USB Human Interface Device (HID) keyboard keystrokes for Sony PlayStation 4 navigation and media playback.</p>
+  <p><strong>Control a PlayStation 4 with a TV remote and an Arduino Leonardo.</strong></p>
 
   <p>
-    <a href="https://atacanymc.github.io/RemoteStation/"><img src="https://img.shields.io/badge/Web%20App-Live%20Demo-0070d1?logo=googlechrome&logoColor=white" alt="Live Web App" /></a>
-    <a href="https://github.com/AtaCanYmc/RemoteStation/actions/workflows/ci.yml"><img src="https://github.com/AtaCanYmc/RemoteStation/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
-    <a href="https://github.com/AtaCanYmc/RemoteStation/actions/workflows/release-please.yml"><img src="https://github.com/AtaCanYmc/RemoteStation/actions/workflows/release-please.yml/badge.svg" alt="Release" /></a>
-    <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT" /></a>
-    <a href="https://platformio.org"><img src="https://img.shields.io/badge/PlatformIO-supported-orange.svg" alt="PlatformIO" /></a>
+    <a href="https://github.com/AtaCanYmc/RemoteStation/actions/workflows/ci.yml"><img src="https://github.com/AtaCanYmc/RemoteStation/actions/workflows/ci.yml/badge.svg" alt="CI status" /></a>
+    <a href="https://github.com/AtaCanYmc/RemoteStation/releases/latest"><img src="https://img.shields.io/github/v/release/AtaCanYmc/RemoteStation" alt="Latest release" /></a>
+    <a href="LICENSE"><img src="https://img.shields.io/github/license/AtaCanYmc/RemoteStation" alt="MIT license" /></a>
+  </p>
+
+  <p>
+    <a href="https://atacanymc.github.io/RemoteStation/">Try the interactive remote</a> |
+    <a href="docs/README.md">Documentation</a> |
+    <a href="https://github.com/AtaCanYmc/RemoteStation/releases/latest">Download firmware</a>
   </p>
 </div>
 
----
+[![RemoteStation website with an interactive remote showing the decoded infrared signal](assets/website.png)](https://atacanymc.github.io/RemoteStation/)
 
-## Table of Contents
+RemoteStation reads the infrared signal from a remote and types the matching key into the console over USB. The PS4 sees an ordinary keyboard, so it needs no driver or console modification.
 
-- [Overview](#overview)
-- [Hardware Specifications](#hardware-specifications)
-- [Wiring and Pinout](#wiring-and-pinout)
-- [System Architecture](#system-architecture)
-- [Application Profiles and Mode Switching](#application-profiles-and-mode-switching)
-- [Key Mapping Table](#key-mapping-table)
-- [Quick Start](#quick-start)
-- [Technical Documentation](#technical-documentation)
-- [Repository Structure](#repository-structure)
-- [Governance and Contributing](#governance-and-contributing)
-- [License](#license)
+- **Five sets of keys.** System navigation always works. YouTube, Disney+, Browser and Netflix each add their own shortcuts.
+- **Two parts.** An Arduino Leonardo and a 38 kHz infrared receiver, powered by the console's USB port.
+- **Adaptable.** Read the codes from another NEC remote with the [browser monitor](https://atacanymc.github.io/RemoteStation/#monitor) and map them yourself.
 
----
+## Quick start
 
-## Overview
+### 1. Wire the receiver
 
-RemoteStation leverages the native USB peripheral of the ATmega32U4 microcontroller to act as a standard USB HID keyboard. When an infrared transmitter sends a command, the firmware decodes the NEC protocol packet, checks the current application profile, and dispatches corresponding keyboard strokes to the PlayStation 4 or host computer with configurable hold and release timings.
+| Receiver | Leonardo | Firmware name | Purpose |
+| :--- | :--- | :--- | :--- |
+| OUT | Pin 2 | `RECV_PIN` | Decoded pulses |
+| VCC | Pin 3 | `RECV_EN` | 5 V, switched on at boot |
+| GND | GND | | Ground |
 
----
+Pin order differs between receiver modules. Check yours in the [hardware guide](docs/hardware.md) before connecting power.
 
-## Hardware Specifications
+### 2. Flash the board
 
-| Component / Parameter | Specification | Notes |
-| :--- | :--- | :--- |
-| Microcontroller | Microchip ATmega32U4 | 8-bit AVR RISC architecture |
-| Core Clock | 16 MHz crystal oscillator | Synchronous USB clocking |
-| Operating Voltage | 5.0 V DC | Powered directly over USB bus |
-| Flash Memory | 28 KB available | 4 KB reserved for USB bootloader |
-| SRAM | 2.5 KB internal | Static allocation for IR buffer |
-| USB Interface | Native USB 2.0 Full-Speed | HID keyboard descriptor reports |
-| IR Receiver Module | VS1838B (or compatible 38 kHz) | Active-low demodulated output |
-| Supported IR Protocol | NEC 32-bit format | Address + inverted command structure |
+Install [PlatformIO Core](https://docs.platformio.org/en/latest/core/installation/index.html), connect the Leonardo to your computer, then run:
 
----
-
-## Wiring and Pinout
-
-Connect the 38 kHz IR receiver module to the Arduino Leonardo according to the following wiring schedule:
-
-| Arduino Leonardo Pin | Type | Firmware Identifier | Connected Hardware | Notes |
-| :--- | :--- | :--- | :--- | :--- |
-| `Pin 2` (PD1) | Digital Input | `RECV_PIN` | IR Receiver Data Out | Captured by `IRrecv` interrupt service routine |
-| `Pin 3` (PD0) | Digital Output | `RECV_EN` | IR Receiver VCC / Enable | Set to `HIGH` during `setup()` to power receiver |
-| `GND` | Ground | `GND` | IR Receiver Ground | Common system ground return |
-| `Micro-USB Port` | USB Bus | Native D+/D- | PlayStation 4 / Host PC | Supplies 5V power and carries HID keyboard reports |
-
----
-
-## System Architecture
-
-```mermaid
-flowchart LR
-    Remote["IR Remote (NEC 38 kHz)"] -->|"Infrared Burst"| Sensor["VS1838B Demodulator"]
-    Sensor -->|"Demodulated Pulses (Pin 2)"| Leonardo["Arduino Leonardo (ATmega32U4)"]
-    
-    subgraph Firmware["RemoteStation Firmware"]
-        Leonardo -->|"Raw Timing"| Decoder["IRrecv (decode)"]
-        Decoder -->|"32-bit Hex Code"| Controller["PlaystationControl"]
-        Controller -->|"State & Mode Filter"| Mapper["IRtoHIDmapper"]
-        Mapper -->|"Target Keycode & Duration"| HIDEngine["Keyboard.press / delay / releaseAll"]
-    end
-    
-    HIDEngine -->|"USB HID Keyboard Report"| Host["PlayStation 4 / PC"]
+```bash
+git clone https://github.com/AtaCanYmc/RemoteStation.git
+cd RemoteStation
+pio run --target upload
 ```
 
----
+To flash a prebuilt file instead, see [Flashing](docs/flashing.md).
 
-## Application Profiles and Mode Switching
+### 3. Check it, then plug it into the PS4
 
-The firmware maintains stateful application contexts to accommodate differing hotkey schemes across media applications.
+Open the serial monitor and press a few buttons. Each press prints an infrared code.
 
-### Switching Profiles
-1. Press the `RADIO_TV` key on the remote.
-2. Immediately press a numeric key corresponding to the desired profile:
+```bash
+pio device monitor -b 9600
+```
 
-| Profile Selector | Target Mode | Target Application / Scope |
-| :--- | :--- | :--- |
-| `RADIO_TV` + `1` | `Youtube` | YouTube application playback and navigation controls |
-| `RADIO_TV` + `2` | `Disney+` | Disney+ specific rewind, forward, and mute hotkeys |
-| `RADIO_TV` + `3` | `Browser` | PlayStation 4 Internet Browser controls |
-| `RADIO_TV` + `4` | `Netflix` | Netflix playback, 10s skip, and search controls |
-| Default | `PS4` | System-wide D-Pad navigation, Enter, and Back buttons |
+The board is also a keyboard on your computer, so remote presses type into the focused window. When codes appear, move the cable to the PS4.
 
----
+## Profiles
 
-## Key Mapping Table
+Press `RADIO_TV`, then a number:
 
-### System and Navigation Mappings (`PS4` Mode)
+| Press | Profile |
+| :--- | :--- |
+| `RADIO_TV`, `1` | YouTube (active at power-on) |
+| `RADIO_TV`, `2` | Disney+ |
+| `RADIO_TV`, `3` | PS4 Browser |
+| `RADIO_TV`, `4` | Netflix |
 
-| Remote Function | Raw Hex Code | HID Output | Mapped PlayStation Action |
+Any other button after `RADIO_TV` selects YouTube. The profile resets to YouTube when the board loses power.
+
+## Key map
+
+These codes belong to one specific remote. For any other NEC remote, [replace them with your own](docs/mapping.md#adding-custom-mappings).
+
+### System keys (work in every profile)
+
+| Remote Function | Raw Hex Code | HID Output | PS4 action |
 | :--- | :--- | :--- | :--- |
 | `UP` | `0x80BF53AC` | `KEY_UP_ARROW` | D-Pad Up |
 | `DOWN` | `0x80BF4BB4` | `KEY_DOWN_ARROW` | D-Pad Down |
@@ -120,7 +92,7 @@ The firmware maintains stateful application contexts to accommodate differing ho
 | `OPT` | `0x80BF6996` | `KEY_F3` | Options Menu |
 | `NUM_0` to `NUM_9` | `0x80BFE11E` - `0x80BF23DC` | `'0'` to `'9'` | Numpad Input |
 
-### Application-Specific Shortcuts
+### Profile keys
 
 | Mode | Remote Key | Raw Hex Code | HID Keystroke | Function |
 | :--- | :--- | :--- | :--- | :--- |
@@ -142,113 +114,41 @@ The firmware maintains stateful application contexts to accommodate differing ho
 | `Netflix` | `FAST_FORWARD` | `0x80BF30CF` | `KEY_RIGHT_ARROW` | Seek forward 10 seconds |
 | `Netflix` | `INFO` | `0x80BF0BF4` | `'S'` | Audio & subtitles / search |
 
----
+## How it works
 
-## Quick Start
-
-### 1. Clone and Enter Repository
-```bash
-git clone https://github.com/AtaCanYmc/RemoteStation.git
-cd RemoteStation
+```mermaid
+flowchart LR
+    Remote["IR remote"] -->|"38 kHz NEC"| Receiver["IR receiver"]
+    Receiver -->|"Pin 2"| Decoder["IRremote decoder"]
+    Decoder -->|"32-bit code"| Control["PlaystationControl"]
+    Control -->|"Active profile"| Mapper["IRtoHIDmapper"]
+    Mapper -->|"Key and hold time"| Keyboard["USB keyboard"]
+    Keyboard --> PS4["PS4"]
 ```
 
-### 2. Build Firmware
-Compile the firmware for the Arduino Leonardo target:
-```bash
-pio run
-```
+The firmware uses 8.8 KB of 28 KB flash and 2.2 KB of 2.5 KB SRAM.
 
-### 3. Flash to Microcontroller
-Connect your Arduino Leonardo via USB and execute:
-```bash
-pio run --target upload
-```
+## Documentation
 
-### 4. Monitor Serial Output
-Inspect decoded hex codes and debug prints at 9600 baud:
-```bash
-pio device monitor -b 9600
-# Alternatively using Makefile:
-make monitor
-```
+| Guide | Use it to |
+| :--- | :--- |
+| [Hardware](docs/hardware.md) | Choose parts and wire the receiver |
+| [Flashing](docs/flashing.md) | Build from source or flash a prebuilt file |
+| [Key mapping](docs/mapping.md) | Understand profiles and add your own remote |
+| [Troubleshooting](docs/troubleshooting.md) | Fix missing codes, stuck keys and detection problems |
 
-### 5. Web Flasher & Live Console (Browser)
-Access the live web flasher at **[atacanymc.github.io/RemoteStation](https://atacanymc.github.io/RemoteStation/)** or serve locally:
-```bash
-make web
-# Open http://localhost:8080 in Chrome, Edge, or Opera
-```
+## Development
 
----
+| Command | Result |
+| :--- | :--- |
+| `make build` | Compile the firmware |
+| `make upload` | Flash the connected board |
+| `make monitor` | Open the serial monitor |
+| `make check` | Run static analysis |
+| `make web` | Serve the website at `http://localhost:8080` |
 
-## Technical Documentation
-
-Detailed guides and specifications are maintained in the [`docs/`](docs/) directory:
-
-- **[Hardware & Wiring Specification](docs/hardware.md)**: Electrical pinouts, receiver requirements, and decoupling guidelines.
-- **[Protocol & Key Mapping](docs/mapping.md)**: NEC 32-bit infrared protocol, state machine mode switching, and custom mapping tutorial.
-- **[Troubleshooting Guide](docs/troubleshooting.md)**: Diagnostic steps for unrecognised remote signals, stuck keys, and console detection.
-
----
-
-## Repository Structure
-
-```text
-RemoteStation/
-├── .github/
-│   ├── ISSUE_TEMPLATE/
-│   │   ├── config.yaml
-│   │   ├── bug_report.yml
-│   │   └── feature_request.yml
-│   ├── PULL_REQUEST_TEMPLATE/
-│   │   └── pull_request_template.md
-│   └── workflows/
-│       ├── ci.yml
-│       └── release-please.yml
-├── assets/
-│   └── logo.png
-├── docs/
-│   ├── README.md
-│   ├── hardware.md
-│   ├── mapping.md
-│   └── troubleshooting.md
-├── include/
-│   ├── IRtoHIDmapper.h
-│   ├── PlaystationControl.h
-│   └── RemoteHex.h
-├── src/
-│   ├── IRtoHIDmapper.cpp
-│   ├── PlaystationControl.cpp
-│   └── main.cpp
-├── web/
-│   ├── app.js
-│   ├── firmware.hex
-│   ├── index.html
-│   ├── logo.png
-│   └── style.css
-├── .editorconfig
-├── .gitattributes
-├── .gitignore
-├── .release-please-manifest.json
-├── CONTRIBUTING.md
-├── LICENSE
-├── Makefile
-├── platformio.ini
-├── README.md
-├── release-please-config.json
-└── SECURITY.md
-```
-
----
-
-## Governance and Contributing
-
-- Pull requests and code updates must adhere to the rules outlined in [CONTRIBUTING.md](CONTRIBUTING.md).
-- Security policies, vulnerability scopes, and reporting SLAs are documented in [SECURITY.md](SECURITY.md).
-- All changes are verified in CI using PlatformIO Core.
-
----
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request, and report vulnerabilities as described in [SECURITY.md](SECURITY.md).
 
 ## License
 
-This project is licensed under the [MIT License](LICENSE).
+[MIT](LICENSE). RemoteStation is not affiliated with Sony Interactive Entertainment.
