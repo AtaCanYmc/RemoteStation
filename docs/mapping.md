@@ -15,7 +15,7 @@ RemoteStation decodes the standard **NEC transmission protocol**:
 3. **Command Field**: 8-bit command followed by its 8-bit logical inverse.
 4. **Repeat Frame**: When a button is held down, the remote emits a 9 ms pulse followed by a 2.25 ms space and a single end bit (`0xFFFFFFFF`).
 
-In `RemoteStation`, repeat frames (`HOLD`) inherit the last valid decoded command (`lastIR`), ensuring responsive scrolling in menus.
+In `RemoteStation`, repeat frames (`HOLD`) inherit the last valid decoded command (`lastIR`), ensuring responsive scrolling in menus. Holding a button with no mapping in the active profile sends nothing.
 
 ---
 

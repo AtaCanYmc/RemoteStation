@@ -26,6 +26,8 @@ void PlaystationControl::controlSignal(uint32_t IRsignal) {
 
   IR2HID HIDobject = mapper.searchIR(IRsignal);
   if (!HIDobject.valid) {
+    // Forget the previous key so holding an unmapped button does not repeat it
+    lastIR = 0;
     return;
   }
 

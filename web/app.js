@@ -89,7 +89,10 @@ class Decoder {
     }
 
     const entry = KEYMAP_DATA.find(k => k.hex === code && (k.mode === "PS4" || k.mode === this.mode));
-    if (!entry) return { type: "ignored" };
+    if (!entry) {
+      this.last = null;
+      return { type: "ignored" };
+    }
     this.last = code;
     return { type: "key", entry };
   }
