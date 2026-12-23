@@ -182,6 +182,10 @@ th, td { padding: 0.6rem 1rem 0.6rem 0; border-bottom: 1px solid var(--line); ve
 .keymap-table code { white-space: nowrap; }
 .keymap-table td:first-child { font-weight: 600; }
 
+/* Questions */
+.questions { display: grid; grid-template-columns: 1fr 1fr; gap: 2.25rem 3.5rem; }
+.questions p { margin-top: 0.6rem; color: var(--ink-soft); }
+
 /* Footer */
 .site-footer { border-top: 1px solid var(--line); padding-block: 2.5rem; color: var(--ink-soft); }
 .site-footer .container { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem 3rem; }
@@ -191,7 +195,7 @@ th, td { padding: 0.6rem 1rem 0.6rem 0; border-bottom: 1px solid var(--line); ve
 @media (max-width: 54rem) {
   .hero { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: 2.5rem; }
   .remote { grid-column: 1; grid-row: auto; justify-self: center; }
-  .wiring, .methods { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }
+  .wiring, .methods, .questions { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }
   .section { padding-block: 3.25rem; }
 }
 

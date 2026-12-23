@@ -1,6 +1,6 @@
 # RemoteStation documentation
 
-[Project README](../README.md) | [Website](https://atacanymc.github.io/RemoteStation/)
+[Project README](../README.md) | [Website](https://atacanymc.com.tr/RemoteStation/)
 
 New here? Follow the guides in this order.
 

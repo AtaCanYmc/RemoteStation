@@ -51,6 +51,6 @@ Open a serial monitor at 9600 baud and press a button on the remote:
 pio device monitor -b 9600
 ```
 
-You can also use the [browser monitor](https://atacanymc.github.io/RemoteStation/#monitor) in Chrome, Edge or Opera. Close other serial monitors first, because only one program can use the port at a time.
+You can also use the [browser monitor](https://atacanymc.com.tr/RemoteStation/#monitor) in Chrome, Edge or Opera. Close other serial monitors first, because only one program can use the port at a time.
 
 If nothing appears, see [Troubleshooting](troubleshooting.md).

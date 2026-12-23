@@ -102,7 +102,7 @@ Letter keys are defined as capitals, so the board sends them with Shift held.
 
 To adapt RemoteStation for a different remote control:
 
-1. Open a serial monitor at 9600 baud (`make monitor`), or use the [browser monitor](https://atacanymc.github.io/RemoteStation/#monitor).
+1. Open a serial monitor at 9600 baud (`make monitor`), or use the [browser monitor](https://atacanymc.com.tr/RemoteStation/#monitor).
 2. Press the target remote button and read the printed 32-bit hex code.
 3. Define the code in `include/RemoteHex.h`.
 4. Register the binding in `src/IRtoHIDmapper.cpp` within the `buttons` array:

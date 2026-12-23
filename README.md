@@ -10,19 +10,19 @@
   </p>
 
   <p>
-    <a href="https://atacanymc.github.io/RemoteStation/">Try the interactive remote</a> |
+    <a href="https://atacanymc.com.tr/RemoteStation/">Try the interactive remote</a> |
     <a href="docs/README.md">Documentation</a> |
     <a href="https://github.com/AtaCanYmc/RemoteStation/releases/latest">Download firmware</a>
   </p>
 </div>
 
-[![RemoteStation website with an interactive remote showing the decoded infrared signal](assets/website.png)](https://atacanymc.github.io/RemoteStation/)
+[![RemoteStation website with an interactive remote showing the decoded infrared signal](assets/website.png)](https://atacanymc.com.tr/RemoteStation/)
 
 RemoteStation reads the infrared signal from a remote and types the matching key into the console over USB. The PS4 sees an ordinary keyboard, so it needs no driver or console modification.
 
 - **Five sets of keys.** System navigation always works. YouTube, Disney+, Browser and Netflix each add their own shortcuts.
 - **Two parts.** An Arduino Leonardo and a 38 kHz infrared receiver, powered by the console's USB port.
-- **Adaptable.** Read the codes from another NEC remote with the [browser monitor](https://atacanymc.github.io/RemoteStation/#monitor) and map them yourself.
+- **Adaptable.** Read the codes from another NEC remote with the [browser monitor](https://atacanymc.com.tr/RemoteStation/#monitor) and map them yourself.
 
 ## Quick start
 
