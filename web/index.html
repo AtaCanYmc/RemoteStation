@@ -3,20 +3,42 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>RemoteStation: control a PlayStation 4 with a TV remote</title>
-  <meta name="description" content="Open-source Arduino Leonardo firmware that turns infrared remote presses into USB keyboard keys for the PlayStation 4. Try the remote, wire the receiver, flash the board.">
-  <link rel="canonical" href="https://atacanymc.github.io/RemoteStation/">
+  <title>Control a PS4 with a TV Remote and Arduino | RemoteStation</title>
+  <meta name="description" content="Use an infrared TV remote as a PS4 media remote. Free Arduino Leonardo firmware, a three-wire receiver diagram, and key maps for YouTube, Netflix and Disney+.">
+  <link rel="canonical" href="https://atacanymc.com.tr/RemoteStation/">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="RemoteStation">
-  <meta property="og:description" content="Control a PlayStation 4 with a TV remote and an Arduino Leonardo.">
-  <meta property="og:url" content="https://atacanymc.github.io/RemoteStation/">
-  <meta property="og:image" content="https://atacanymc.github.io/RemoteStation/logo.png">
-  <meta property="og:image:alt" content="RemoteStation logo: a game controller below infrared waves">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:site_name" content="RemoteStation">
+  <meta property="og:title" content="Control a PS4 with a TV remote and an Arduino">
+  <meta property="og:description" content="Free firmware that turns infrared remote presses into PS4 keyboard keys. Try the interactive remote.">
+  <meta property="og:url" content="https://atacanymc.com.tr/RemoteStation/">
+  <meta property="og:image" content="https://atacanymc.com.tr/RemoteStation/social-card.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="An on-screen TV remote beside the infrared signal it sends">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
   <link rel="author" href="humans.txt">
   <link rel="help" href="llms.txt">
   <link rel="stylesheet" href="style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareSourceCode",
+    "name": "RemoteStation",
+    "description": "Arduino Leonardo firmware that turns infrared TV remote presses into USB keyboard keys for the PlayStation 4.",
+    "url": "https://atacanymc.com.tr/RemoteStation/",
+    "image": "https://atacanymc.com.tr/RemoteStation/social-card.jpg",
+    "codeRepository": "https://github.com/AtaCanYmc/RemoteStation",
+    "programmingLanguage": "C++",
+    "runtimePlatform": "Arduino Leonardo (ATmega32U4)",
+    "license": "https://github.com/AtaCanYmc/RemoteStation/blob/main/LICENSE",
+    "author": {
+      "@type": "Person",
+      "name": "Ata Can Yaymacı",
+      "url": "https://atacanymc.com.tr/"
+    }
+  }
+  </script>
   <script>
     // Apply a saved theme before first paint
     try {
@@ -117,7 +139,7 @@
 
     <section id="wiring" class="section container">
       <div class="section-head">
-        <h2>Three wires, one USB cable</h2>
+        <h2>Wire the infrared receiver to the Arduino</h2>
         <p>You need an Arduino Leonardo and a 38 kHz infrared receiver such as the VS1838B. The console powers both.</p>
       </div>
       <div class="wiring">
@@ -157,7 +179,7 @@
 
     <section id="flash" class="section container">
       <div class="section-head">
-        <h2>Flash the board</h2>
+        <h2>Flash the Arduino Leonardo</h2>
         <p>Plug the Leonardo into your computer. Flashing runs from a terminal; this page can't write to the board.</p>
       </div>
       <div class="methods">
@@ -181,7 +203,7 @@ pio run --target upload</code></pre><button type="button" class="copy">Copy</but
 
     <section id="monitor" class="section container">
       <div class="section-head">
-        <h2>Watch your remote live</h2>
+        <h2>Read infrared codes in your browser</h2>
         <p>Connect a flashed board to this computer to see each code it receives. Use it to check your wiring or to collect codes from a different remote.</p>
       </div>
       <p id="serial-unsupported" class="notice" hidden>This browser can't open serial ports. Use Chrome, Edge or Opera on a computer, or run <code>pio device monitor -b 9600</code>.</p>
@@ -200,7 +222,7 @@ pio run --target upload</code></pre><button type="button" class="copy">Copy</but
 
     <section id="keymap" class="section container">
       <div class="section-head">
-        <h2>Key map</h2>
+        <h2>Remote buttons and PS4 keys</h2>
         <p>System keys work everywhere. The rest depend on the active profile. To switch, press <strong>RADIO_TV</strong>, then <strong>1</strong> for YouTube, <strong>2</strong> for Disney+, <strong>3</strong> for Browser or <strong>4</strong> for Netflix. The board starts in YouTube.</p>
       </div>
       <div class="keymap-tools">
@@ -210,10 +232,34 @@ pio run --target upload</code></pre><button type="button" class="copy">Copy</but
       <div class="table-scroll" tabindex="0" role="region" aria-label="Key map table">
         <table class="keymap-table">
           <thead><tr><th scope="col">Button</th><th scope="col">Infrared code</th><th scope="col">Key sent</th><th scope="col">On the PS4</th><th scope="col">Profile</th></tr></thead>
-          <tbody id="keymap-tbody"></tbody>
+          <tbody id="keymap-tbody"><tr><td colspan="5">This table needs JavaScript. <a href="https://github.com/AtaCanYmc/RemoteStation/blob/main/docs/mapping.md">Read the key map on GitHub</a>.</td></tr></tbody>
         </table>
       </div>
       <p>These codes belong to one specific remote. Using a different one? <a href="https://github.com/AtaCanYmc/RemoteStation/blob/main/docs/mapping.md#adding-custom-mappings">Add your own codes</a></p>
+    </section>
+
+    <section id="questions" class="section container">
+      <div class="section-head">
+        <h2>Common questions</h2>
+      </div>
+      <div class="questions">
+        <article>
+          <h3>Will my TV remote work?</h3>
+          <p>It needs to send NEC infrared codes, which many remotes do. The built-in codes match one specific remote, so expect to read yours with the monitor and <a href="https://github.com/AtaCanYmc/RemoteStation/blob/main/docs/mapping.md#adding-custom-mappings">add them to the key map</a>.</p>
+        </article>
+        <article>
+          <h3>Do I need to modify the PS4?</h3>
+          <p>No. The Arduino plugs into a USB port and the console sees a standard keyboard. No driver or jailbreak is involved.</p>
+        </article>
+        <article>
+          <h3>Can I use an Arduino Uno instead?</h3>
+          <p>No. This firmware needs the ATmega32U4 chip, which can act as a USB keyboard by itself. The Leonardo has it. The Uno R3 does not.</p>
+        </article>
+        <article>
+          <h3>Why does a button do nothing in one app?</h3>
+          <p>Playback buttons depend on the active profile. Press RADIO_TV, then the number for the app you are using.</p>
+        </article>
+      </div>
     </section>
   </main>
 

@@ -36,4 +36,4 @@ Trigger sequence: Press `RADIO_TV` (`0x80BFBB44`), then press a numeric digit (`
 - [Flashing Guide](https://github.com/AtaCanYmc/RemoteStation/blob/main/docs/flashing.md): Build from source or flash a prebuilt file with avrdude.
 - [Protocol & Key Mapping](https://github.com/AtaCanYmc/RemoteStation/blob/main/docs/mapping.md): Full 38-entry hex and HID key translation table.
 - [Troubleshooting Guide](https://github.com/AtaCanYmc/RemoteStation/blob/main/docs/troubleshooting.md): Diagnosis for optical noise, USB detection, and baud settings.
-- [Web Companion](https://atacanymc.github.io/RemoteStation/): Interactive remote, in-browser serial monitor, key map, and firmware download.
+- [Web Companion](https://atacanymc.com.tr/RemoteStation/): Interactive remote, in-browser serial monitor, key map, and firmware download.
